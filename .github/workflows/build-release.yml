@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -25,16 +25,13 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build Release APK (unsigned)
+      - name: Build Release APK
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Find and Sign Release APK with debug keystore
+      - name: Find and Sign Release APK
         run: |
           APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           echo "Found APK: $APK_PATH"
@@ -43,10 +40,8 @@ jobs:
             exit 1
           fi
 
-          # Generate temporary keystore for signing
           keytool -genkeypair -v -keystore release-temp.keystore -alias release -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=OpenVCam, OU=Dev, O=Dev, L=City, S=State, C=IN"
 
-          # Sign using apksigner
           APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | sort -r | head -n 1)
           echo "Using apksigner: $APKSIGNER"
           $APKSIGNER sign --ks release-temp.keystore --ks-pass pass:android --key-pass pass:android --out app-release-signed.apk "$APK_PATH"
